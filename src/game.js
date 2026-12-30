@@ -2,7 +2,7 @@ import * as T from 'three';
 
 export default function startGame() {
     const $ = id => document.getElementById(id), R = (a, b) => a + Math.random() * (b - a);
-    let save = { coins: 0, stage: 1, max: 1, level: 0, turn: 0, up: 0, c1: '#ff5a36', c2: '#ffd23f', suit: '#2458d6', best: {}, flights: 0, spd: 0, chute: 0, shield: 0, cond: 100 };
+    let save = { coins: 0, stage: 1, max: 1, level: 0, turn: 0, up: 0, c1: '#ff5a36', c2: '#ffd23f', suit: '#2458d6', best: {}, flights: 0, spd: 0, chute: 0, shield: 0, cond: 100, pet: 0 };
     try { Object.assign(save, JSON.parse(localStorage.sky || '{}')) } catch (e) { }
     const keep = () => { try { localStorage.sky = JSON.stringify(save) } catch (e) { } };
     // name, sky, ground, sea, road, prop
@@ -53,7 +53,8 @@ export default function startGame() {
         else if (k == 'plane' || k == 'jet') { const c = k == 'jet' ? 0x66717d : 0xf4f4f4; box(g, 12, 1.8, 2, c, 0, 0, 0); box(g, 2, .3, k == 'jet' ? 7 : 12, c, 0, 0, 0); box(g, .3, 3, 1.6, 0xd6343f, -5, 2, 0); cone(g, 1, 3, c, 7.5, 0, 0).rotation.z = -1.57 }
         else if (k == 'heli') { ball(g, 2.2, 0xff8a1f); box(g, 5, .6, .6, 0xff8a1f, -3.5, 0, 0); g.rotor = box(g, 10, .15, .7, 0x222222, 0, 2.6, 0) }
         else if (k == 'ship') { box(g, 9, 4, 24, 0x8c2f2f, 0, 1, 0); for (let i = 0; i < 5; i++)box(g, 7, 3, 3.5, [0x2f80ed, 0xf2b134, 0x1f9d4c][i % 3], 0, 4.5, i * 4 - 8); box(g, 6, 9, 3, 0xffffff, 0, 7, 10) }
-        else if (k == 'sat' || k == 'station') { const s = k == 'sat' ? 1 : 2.2; box(g, 2 * s, 2 * s, 3 * s, 0xd9d9d9, 0, 0, 0);[-4, 4].forEach(x => box(g, 5 * s, .2, 2 * s, 0x2448a8, x * s, 0, 0)) }
+        else if (k == 'sat' || k == 'station' || k == 'starlink') { const s = k == 'station' ? 2.2 : k == 'starlink' ? .65 : 1; box(g, 2 * s, 2 * s, 3 * s, 0xd9d9d9, 0, 0, 0);[-4, 4].forEach(x => box(g, 5 * s, .2, 2 * s, 0x2448a8, x * s, 0, 0)) }
+        else if (k == 'meteor') { const rock = mesh(new T.IcosahedronGeometry(2.7, 1), mat(0x59413c), g); rock.scale.set(1.15, .82, .88); ball(g, 1.65, new T.MeshBasicMaterial({ color: 0xffd28a }), .45, .15, .1); const flame = mesh(new T.ConeGeometry(2.25, 12, 9), new T.MeshBasicMaterial({ color: 0xff6b28, transparent: true, opacity: .68, depthWrite: false }), g, -6.5, 0, 0); flame.rotation.z = -1.5708; const core = mesh(new T.ConeGeometry(1.15, 8, 8), new T.MeshBasicMaterial({ color: 0xffd05b, transparent: true, opacity: .72, depthWrite: false }), g, -5, 0, .15); core.rotation.z = -1.5708; for (let i = 0; i < 5; i++) { const spark = ball(g, R(.18, .4), new T.MeshBasicMaterial({ color: i % 2 ? 0xffb341 : 0xffe8a1, transparent: true, opacity: .8 - i * .1 }), -R(2, 10), R(-1.7, 1.7), R(-1.5, 1.5)); spark.userData.spark = i } }
         else if (k == 'missile') { mesh(new T.CylinderGeometry(.6, .6, 4, 8), 0xdddddd, g).rotation.z = 1.57; cone(g, .6, 1.4, 0xd6343f, 2.7, 0, 0).rotation.z = -1.57; for (let i = 1; i < 9; i++)ball(g, .4 + i * .18, new T.MeshBasicMaterial({ color: i < 3 ? 0xff8a1f : 0x999999, transparent: true, opacity: .75 - i * .07 }), -1.6 - i * 1.5, 0, 0) }
         else if (k == 'cyclone') { for (let i = 0; i < 10; i++) { const t = mesh(new T.TorusGeometry(2 + i * 1.1, .6, 6, 20), new T.MeshBasicMaterial({ color: 0x9fb0c0, transparent: true, opacity: .45 }), g, Math.sin(i) * 1.5, i * 3 - 14, 0); t.rotation.x = 1.57 } }
         else if (k == 'cloud') { for (let i = 0; i < 6; i++)ball(g, R(3, 6), new T.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .65 }), R(-8, 8), R(-2, 2), R(-4, 4)) }
@@ -128,15 +129,36 @@ float d=abs(w.x)-145.-sin(w.z*.09+t)*3.-sin(w.z*.31-t*1.7)*1.5;
 float foam=smoothstep(7.,0.,d)*smoothstep(.25,.7,b+a*.4)+smoothstep(.55,.9,sin(d*.55-t*2.+a*4.))*smoothstep(30.,4.,d)*b+smoothstep(.78,.92,a*.6+b*.45)*.5;
 col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(cameraPosition,w)));gl_FragColor=vec4(col,1.);}`};
     // audio
-    let AC, master, windG, muted = false;
+    let AC, master, windG, muted = false, musicOsc = null, musicGain = null, musicTimer = null, musicToken = 0;
     function audio() { if (AC) { AC.resume(); return } AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = muted ? 0 : .5; master.connect(AC.destination); windG = noise(9999, 0, 500) }
-    function toggleMusic(on) { musicOn = on; const b = $('music'); if (b) { b.classList.toggle('on', on); b.textContent = on ? 'Music: on' : 'Music: off' } if (!AC || !master) return; if (!on) { musicNodes.forEach(n => { try { n.stop() } catch (e) { } }); musicNodes = []; return } musicNodes.forEach(n => { try { n.stop() } catch (e) { } }); musicNodes = []; const notes = [220, 261.63, 329.63, 392, 329.63, 261.63], osc = AC.createOscillator(), gain = AC.createGain(); osc.type = 'sine'; osc.frequency.value = notes[0]; gain.gain.value = .035; osc.connect(gain); gain.connect(master); osc.start(); musicNodes.push(osc); let i = 0; const tick = () => { if (!musicOn || !AC) return; osc.frequency.setTargetAtTime(notes[i++ % notes.length], AC.currentTime, .12); setTimeout(tick, 520) }; tick() }
+    function toggleMusic(on) {
+        musicOn = on;
+        const button = $('music');
+        button.classList.toggle('on', on);
+        button.setAttribute('aria-pressed', String(on));
+        button.textContent = on ? 'Music: on' : 'Music: off';
+        musicToken++;
+        clearTimeout(musicTimer);
+        if (!AC || !master) { if (!on) return; audio() }
+        if (!on) {
+            if (musicGain) { const t = AC.currentTime; musicGain.gain.cancelScheduledValues(t); musicGain.gain.setValueAtTime(musicGain.gain.value, t); musicGain.gain.linearRampToValueAtTime(0, t + .08) }
+            const old = musicOsc; musicOsc = null;
+            setTimeout(() => { if (old) { try { old.stop() } catch (e) { } } }, 100);
+            return;
+        }
+        const token = musicToken, notes = [220, 261.63, 329.63, 392, 329.63, 261.63];
+        musicOsc = AC.createOscillator(); musicGain = AC.createGain(); musicOsc.type = 'sine'; musicOsc.frequency.value = notes[0];
+        musicGain.gain.setValueAtTime(0, AC.currentTime); musicGain.gain.linearRampToValueAtTime(.035, AC.currentTime + .2);
+        musicOsc.connect(musicGain); musicGain.connect(master); musicOsc.start(); let i = 0;
+        const tick = () => { if (!musicOn || token !== musicToken || !musicOsc) return; musicOsc.frequency.setTargetAtTime(notes[i++ % notes.length], AC.currentTime, .12); musicTimer = setTimeout(tick, 520) };
+        tick();
+    }
     function noise(d, v, f) { const b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++)a[i] = Math.random() * 2 - 1; const s = AC.createBufferSource(), l = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; s.loop = true; l.type = 'lowpass'; l.frequency.value = f; g.gain.value = v; s.connect(l); l.connect(g); g.connect(master); s.start(); if (d < 9999) { g.gain.setTargetAtTime(0, AC.currentTime + d / 3, d / 4); s.stop(AC.currentTime + d * 2) } return g }
     function beep(f, d = .15, type = 'sine', end = f) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(end, t + d); g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(master); o.start(); o.stop(t + d) }
     const boom = () => { if (AC) { noise(1.2, .9, 700); beep(150, .8, 'sawtooth', 30) } };
     // game
     let st, P, me, obs, bots, D, target, pin, sea, rain, helper, boat, parts, mode = 'S', pov = false, paused = false, keys = {}, wx;
-    let tilt = false, tiltValue = 0, musicOn = false, musicNodes = [], toastTimer = 0;
+    let tilt = false, tiltValue = 0, musicOn = false, toastTimer = 0;
     const dayKey = () => new Date().toISOString().slice(0, 10);
     if (!save.daily || save.daily.date !== dayKey()) save.daily = { date: dayKey(), near: 0, done: false };
     function toast(text) { const el = $('toast'); el.textContent = text; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1300) }
@@ -145,7 +167,7 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
         save.flights++; keep(); const cold = th[6] == 'peak'; wx = ['sunny', 'sunny', 'breeze', 'sunny', 'storm', 'sunny'][(save.flights / 2 | 0) % 6]; if (cold && wx != 'sunny') wx = 'snow';
         tod = th[6] == 'city' ? 2 : th[6] == 'pillar' || th[6] == 'spike' ? 0 : ((save.flights - 1) / 3 | 0) % 3; const sky = new T.Color(th[1]); if (wx == 'storm') sky.multiplyScalar(.45); if (wx == 'breeze') sky.lerp(new T.Color(0x8899aa), .5); scene.background = sky; scene.fog = new T.Fog(sky, 400, 950);
         scene.add(new T.HemisphereLight(0xdcefff, 0x66553f, .5)); sun = new T.DirectionalLight(0xfff1d6, wx == 'storm' ? .35 : .9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, far: 700 }); sun.shadow.bias = -.0005; scene.add(sun, sun.target);
-        dome = new T.Mesh(new T.SphereGeometry(1500, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { s: { value: new T.Color(0xffe9a0) }, a: { value: sky.clone() }, b: { value: sky.clone().multiplyScalar(.5) } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 a,b,s;varying vec3 d;void main(){vec3 c=mix(a,b,pow(max(d.y,0.),.5));float q=max(dot(d,normalize(vec3(.17,.07,-.98))),0.);c+=s*(step(.9992,q)+pow(q,200.)*.4);gl_FragColor=vec4(c,1.);}' })); scene.add(dome);
+        dome = new T.Mesh(new T.SphereGeometry(1500, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { s: { value: new T.Color(0xffe9a0) }, a: { value: sky.clone() }, b: { value: sky.clone().multiplyScalar(.5) }, e: { value: 0 } }, vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 a,b,s;uniform float e;varying vec3 d;void main(){vec3 c=mix(a,b,pow(max(d.y,0.),.5));float q=max(dot(d,normalize(vec3(.17,.07,-.98))),0.);float disc=step(.99922,q);float corona=smoothstep(.99865,.99918,q)*(1.-disc);c+=s*disc*(1.-e);c=mix(c,vec3(.008,.012,.035),disc*e);c+=vec3(1.,.62,.26)*corona*e*1.7;c+=s*pow(q,200.)*.4*(1.-e);gl_FragColor=vec4(c,1.);}' })); scene.add(dome);
         const L = D * 1.5, hex = n => '#' + n.toString(16).padStart(6, '0');
         sea = mesh(new T.PlaneGeometry(1800, 1800, 90, 90), new T.ShaderMaterial({ uniforms: { t: { value: 0 }, c: { value: new T.Color(th[3]) }, fogC: { value: sky }, k: { value: new T.Color(th[7]) } }, vertexShader: OCEAN.v, fragmentShader: OCEAN.f }), scene, 0, -1, 0); sea.rotation.x = -1.5708; sea.userData.flat = 1;
         const slab = (w, y, map) => { const m = box(scene, w, 1, L, new T.MeshStandardMaterial({ map, roughness: .95 }), 0, y, -L / 2 + 150); m.receiveShadow = true; m.userData.flat = 1 };
@@ -160,7 +182,7 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
             const s = Math.random() < .5 ? -1 : 1; for (let i = 0; i < 11; i++) { const t = make('tree'); t.position.set(s * R(100, 135), 0, z - i * 9); t.scale.setScalar(R(1.2, 1.9)); scene.add(t) } if (Math.random() < .4) { const t = make('tree'); t.position.set(0, 0, z - 60); scene.add(t) }
             if (th[6] == 'peak') [-92, 92].forEach(x => box(scene, 3, .5, 70, 0xffffff, x, 0, z))
         }
-        P = { x: 0, y: 380 * R(.97, 1.08), z: 0, vx: 0, t: 0, score: 0, spin: 0, slow: 0, magnet: 0, i: 1, wing: false, open: true, nears: 0, history: [] }; P.h = P.y; P.v = 32; P.k = 380 * 32 / D; P.s = P.k; P.dr = 0; $('w').value = 50; P.f = 6; P.wt = save.flights % 2 ? 30 : 999;
+        P = { x: 0, y: 380 * R(.97, 1.08), z: 0, vx: 0, t: 0, score: 0, spin: 0, slow: 0, magnet: 0, i: 1, wing: false, open: true, nears: 0, history: [], eclipseStart: tod == 2 ? D : R(12, D / 32 * .42), eclipseDuration: 23, eclipseNotified: false }; P.h = P.y; P.v = 32; P.k = 380 * 32 / D; P.s = P.k; P.dr = 0; $('w').value = 50; P.f = 6; P.wt = save.flights % 2 ? 30 : 999;
         target = -D; pin = new T.Group(); cone(pin, 6, 14, 0xff1f3d, 0, 24, 0).rotation.x = Math.PI; ball(pin, 6, 0xff1f3d, 0, 32, 0);[14, 8, 3].forEach((r, i) => mesh(new T.CircleGeometry(r, 32), i % 2 ? 0xffffff : 0xff1f3d, pin, 0, .2 + i * .1, 0).rotation.x = -1.5708); scene.add(pin);
         const pl = make('plane'); pl.scale.setScalar(2); pl.position.set(0, P.y + 6, 8); scene.add(pl); P.plane = pl;
         me = diver(save.c1, save.c2, save.suit); dress(me, false); me.chute.visible = false; scene.add(me.g);
@@ -188,36 +210,41 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
     }
     function puddles(dt) { const step = (v, on) => Math.max(0, Math.min(1, v + (on ? dt * .15 : -dt * .04))); P.snowy = step(P.snowy, wx == 'snow'); P.rainy = step(P.rainy, wx == 'storm'); snowG.material.opacity = P.snowy * .92; pool.material.opacity = P.rainy * (.6 + Math.sin(performance.now() / 150) * .08); snowG.visible = P.snowy > .01; pool.visible = P.rainy > .01 }
     function sky2(dt) {
-        puddles(dt); const c = new T.Color(TH[tm][1]); if (tod == 2) c.set(0x0a1438); if (tod == 1) c.lerp(new T.Color(0xff8a5c), .6); if (wx == 'storm') c.multiplyScalar(.55); if (wx == 'breeze' || wx == 'snow') c.lerp(new T.Color(0x9fb4c8), .45);
-        const bg = scene.background, k = Math.min(1, dt * .8); bg.lerp(c, k); scene.fog.color.copy(bg); const u = dome.material.uniforms; u.a.value.copy(bg); u.b.value.copy(bg).multiplyScalar(.55); sun.intensity += ((wx == 'storm' ? .25 : wx == 'sunny' ? .95 : .55) * (tod == 2 ? .3 : 1) - sun.intensity) * k;
+        puddles(dt); const eclipse = Math.max(0, Math.min(1, (P.t - P.eclipseStart) / 4, (P.eclipseStart + P.eclipseDuration - P.t) / 4));
+        const c = new T.Color(TH[tm][1]); if (tod == 2) c.set(0x0a1438); if (tod == 1) c.lerp(new T.Color(0xff8a5c), .6); if (wx == 'storm') c.multiplyScalar(.55); if (wx == 'breeze' || wx == 'snow') c.lerp(new T.Color(0x9fb4c8), .45); c.lerp(new T.Color(0x090f20), eclipse * .9);
+        if (eclipse > .2 && !P.eclipseNotified) { P.eclipseNotified = true; toast('Solar eclipse'); }
+        const bg = scene.background, k = Math.min(1, dt * .8); bg.lerp(c, k); scene.fog.color.copy(bg); const u = dome.material.uniforms; u.a.value.copy(bg); u.b.value.copy(bg).multiplyScalar(.55); u.e.value = eclipse; const daylight = (wx == 'storm' ? .25 : wx == 'sunny' ? .95 : .55) * (tod == 2 ? .3 : 1) * (1 - eclipse * .88); sun.intensity += (daylight - sun.intensity) * k; torch.intensity = (tod == 2 ? 2.2 : 0) + eclipse * .75;
         const wet = wx == 'storm', m = rain.material; rain.visible = wet || wx == 'snow'; m.map = wet ? drop : puff; m.size = wet ? 2.2 : .7; m.color.set(wet ? 0xcfe6ff : 0xffffff)
     }
     const drop = tex(64, 64, x => { x.fillStyle = '#fff'; x.fillRect(30, 4, 4, 56) });
     function add(k, x, y, z, r, v = 0) { const o = ['coin', 'shield-pickup', 'magnet-pickup', 'slow-pickup'].includes(k) ? make(k) : critter(k); if (k != 'cyclone' && k != 'cloud' && k != 'tree' && k != 'fire' && k != 'gold') outline(o); o.position.set(x, y, z); scene.add(o); obs.push({ o, k, r, v, x }) }
     function populate() {
         const path = z => Math.max(4, P.h * (1 + z / D));
-        const gnd = ['car', 'bike', 'auto', 'toto', 'taxi'], air = ['bird', 'drone', 'plane', 'missile', 'rocket', 'bird', 'heli', 'sat', 'drone', 'jet'];
-        const N = (55 + save.stage * 4) * (P.wing ? .5 : 1) | 0;
+        const gnd = ['car', 'bike', 'auto', 'toto', 'taxi'], air = ['bird', 'drone', 'plane', 'missile', 'rocket', 'bird', 'heli', 'sat', 'drone', 'jet', 'station', 'starlink'];
+        const density = Math.min(1, .85 + (save.stage - 1) * .05);
+        const N = Math.max(1, Math.round((55 + save.stage * 4) * (P.wing ? .5 : 1) * density));
         const trail = o => { for (let i = 0; i < 10; i++)ball(o, .35 + i * .12, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .7 - i * .06, depthWrite: false }), -8 - i * 2.2, 0, 0) };
         for (let i = 0; i < N; i++) {
-            const k = air[i % 10], z = -200 - (D - 300) * (i + R(-.4, .4)) / N, m = i % 4, side = Math.random() < .5 ? 1 : -1, near = Math.random() < .3;
+            const k = air[i % air.length], z = -200 - (D - 300) * (i + R(-.4, .4)) / N, m = i % 4, side = Math.random() < .5 ? 1 : -1, near = Math.random() < .3;
             let x = near ? R(-12, 12) : side * R(14, 55), y = path(z) + (near ? R(-6, 6) : R(-32, 32)), vx = 0, vy = 0, vz = 0; const fast = k == 'plane' || k == 'jet' || k == 'missile';
             if (k == 'rocket') { vy = 8; y -= 70 } else if (m == 1) { vx = -side * R(6, 13); x = -vx * 7 + R(-10, 10) } else if (m == 2 || fast) vz = R(10, fast ? 28 : 14); else if (m == 3) vz = -R(5, 10);
-            add(k, x, Math.max(6, y), z, k == 'plane' || k == 'jet' || k == 'sat' ? 3.2 : 2.5); const o = obs[obs.length - 1]; Object.assign(o, { vx, vy, vz }); o.o.scale.setScalar(k == 'bird' || k == 'drone' ? 2 : 1.6);
+            add(k, x, Math.max(6, y), z, k == 'plane' || k == 'jet' || k == 'sat' || k == 'station' ? 3.2 : 2.5); const o = obs[obs.length - 1]; Object.assign(o, { vx, vy, vz }); o.o.scale.setScalar(k == 'bird' || k == 'drone' ? 2 : 1.6);
             if (fast || k == 'heli') o.o.rotation.y = vx ? (vx < 0 ? 3.14159 : 0) : -1.5708; if (k == 'plane' || k == 'jet') trail(o.o);
-            if (!['bird', 'missile', 'dragon', 'fireball', 'angel', 'donut'].includes(k)) { const e = new T.Group(); e.rotation.y = -o.o.rotation.y; o.o.add(e); for (const q of [-.6, .6]) { ball(e, .55, 0xffffff, q, .3, 1.7); ball(e, .25, 0x14142b, q, .3, 2.2) } }
+            if (!['bird', 'missile', 'dragon', 'fireball', 'angel', 'donut', 'sat', 'station', 'starlink', 'meteor'].includes(k)) { const e = new T.Group(); e.rotation.y = -o.o.rotation.y; o.o.add(e); for (const q of [-.6, .6]) { ball(e, .55, 0xffffff, q, .3, 1.7); ball(e, .25, 0x14142b, q, .3, 2.2) } }
         }
-        for (let i = 1; i <= 5; i++) { const g = new T.Group(), c = [0xff4d6d, 0xffd23f, 0x4cc9f0, 0x9b5de5, 0x21c07a][i - 1]; ball(g, 6, c, 0, 4, 0).scale.y = 1.2; mesh(new T.CylinderGeometry(3, 1, 3, 12), mat(c), g, 0, -3, 0); box(g, 2.4, 2, 2.4, 0x8a5a2b, 0, -7, 0); outline(g); const x = (i % 2 ? 1 : -1) * R(12, 38), z = -i * D / 6; g.position.set(x, path(z), z); scene.add(g); obs.push({ o: g, k: 'balloon', r: 7, x, vy: .6 }) }
+        for (let i = 1; i <= Math.ceil(5 * density); i++) { const g = new T.Group(), c = [0xff4d6d, 0xffd23f, 0x4cc9f0, 0x9b5de5, 0x21c07a][i - 1]; ball(g, 6, c, 0, 4, 0).scale.y = 1.2; mesh(new T.CylinderGeometry(3, 1, 3, 12), mat(c), g, 0, -3, 0); box(g, 2.4, 2, 2.4, 0x8a5a2b, 0, -7, 0); outline(g); const x = (i % 2 ? 1 : -1) * R(12, 38), z = -i * D / 6; g.position.set(x, path(z), z); scene.add(g); obs.push({ o: g, k: 'balloon', r: 7, x, vy: .6 }) }
         for (const f of [.25, .5, .75]) { const g = new T.Group(); for (const x of [-90, 90]) box(g, 3, 22, 3, 0xff5a36, x, 11, 0); box(g, 183, 9, 1, new T.MeshBasicMaterial({ map: tex(1024, 64, x => { x.fillStyle = '#2b2d6e'; x.fillRect(0, 0, 1024, 64); x.fillStyle = '#ffd23f'; x.font = 'bold 48px sans-serif'; x.textAlign = 'center'; x.fillText('🏁 ' + ((1 - f) * D | 0) + ' m', 512, 50) }) }), 0, 22, 0); g.position.z = -D * f; scene.add(g) }
-        for (let f = 1; f <= 4; f++) { const z = -f * (D - 200) / 4.6 - R(0, 90), side = f % 2 ? 1 : -1, y = path(z) + R(-8, 14); for (let j = 0; j < 5; j++) { const a = Math.ceil(j / 2), b = j % 2 ? 1 : -1; add('bird', side * 80 + side * a * 6, Math.max(6, y + a * b * 2.5), z - a * b * 5, 2); const o = obs[obs.length - 1]; o.vx = -side * 9; o.o.scale.setScalar(1.4); o.o.rotation.y = -side * 1.5708 } }
-        const low = P.wing ? 12 : 24;
+        for (let f = 1; f <= Math.ceil(4 * density); f++) { const z = -f * (D - 200) / 4.6 - R(0, 90), side = f % 2 ? 1 : -1, y = path(z) + R(-8, 14); for (let j = 0; j < Math.ceil(5 * density); j++) { const a = Math.ceil(j / 2), b = j % 2 ? 1 : -1; add('bird', side * 80 + side * a * 6, Math.max(6, y + a * b * 2.5), z - a * b * 5, 2); const o = obs[obs.length - 1]; o.vx = -side * 9; o.o.scale.setScalar(1.4); o.o.rotation.y = -side * 1.5708 } }
+        const low = Math.max(1, Math.round((P.wing ? 12 : 24) * density));
         // Risky coin ribbons and occasional power-ups share the existing flight corridor.
         for (let row = 0; row < 7; row++) { const z = -260 - row * (D - 500) / 7, side = row % 2 ? 1 : -1, base = side * R(20, 48), y = path(z) + R(-8, 12); for (let j = 0; j < 6; j++)add('coin', base + (j - 2.5) * 3, y + Math.sin(j * .65) * 2, z - j * 5, 2); if (row % 2 == 0) add(['shield-pickup', 'magnet-pickup', 'slow-pickup'][row / 2 % 3 | 0], base + side * 10, y + 4, z - 28, 3) }
         for (let i = 0; i < low; i++) { const z = -350 - (D - 550) * i / low - R(0, 40), side = i % 2 ? 1 : -1; add(['bird', 'drone', 'heli'][i % 3], side * R(8, 60), R(10, 70), z, 2.5); const o = obs[obs.length - 1]; o.vx = -side * R(2, 6); o.o.scale.setScalar(1.8) }
         for (let i = 0; i < low; i++) { const z = -250 - (D - 420) * i / low, g = make('tree'); g.scale.setScalar(R(2.5, 3.5)); const b = new T.Box3().setFromObject(g), w = b.max.x - b.min.x; if (w > 28) g.scale.multiplyScalar(28 / w); g.position.set(i % 3 == 0 ? R(-4, 4) : (i % 2 ? 1 : -1) * R(18, 80), 0, z); scene.add(g); obs.push({ o: g, k: 'tree', r: 4, x: g.position.x }) }
-        for (let i = 1; i <= 4; i++) { const z = -i * D / 5, side = i % 2 ? 1 : -1; add('cyclone', side * 75, path(z), z, 14); const o = obs[obs.length - 1]; o.vx = -side * 9; o.o.scale.setScalar(1.6) }
-        for (let i = 0, n = P.wing ? 30 : 60; i < n; i++) { add(gnd[i % 5], [-81, -63, -45, -27, -9, 9, 27, 45, 63, 81][i * 3 % 10], 0, -120 - i * (D - 270) / n, 3.5); const o = obs[obs.length - 1]; o.o.scale.setScalar(2.2); o.o.rotation.y = o.x < 0 ? 3.14159 : 0; o.drive = o.x < 0 ? 7 : -7 }
+        for (let i = 1; i <= Math.ceil(4 * density); i++) { const z = -i * D / 5, side = i % 2 ? 1 : -1; add('cyclone', side * 75, path(z), z, 14); const o = obs[obs.length - 1]; o.vx = -side * 9; o.o.scale.setScalar(1.6) }
+        for (let i = 0, n = Math.max(1, Math.round((P.wing ? 30 : 60) * density)); i < n; i++) { add(gnd[i % 5], [-81, -63, -45, -27, -9, 9, 27, 45, 63, 81][i * 3 % 10], 0, -120 - i * (D - 270) / n, 3.5); const o = obs[obs.length - 1]; o.o.scale.setScalar(2.2); o.o.rotation.y = o.x < 0 ? 3.14159 : 0; o.drive = o.x < 0 ? 7 : -7 }
+        for (let i = 0; i < 1; i++) { const z = -D * (.3 + i * .28), x = i % 2 ? 118 : -118; add('station', x, path(z) + 95, z, 7); for (let j = 0; j < 4; j++) { const qz = z - j * 7; add('starlink', x + (j % 2 ? 5 : -5), path(qz) + 65 + Math.sin(j) * 3, qz, 2); const sat = obs[obs.length - 1]; sat.vx = x > 0 ? -1.4 : 1.4 } }
         for (let i = 1; i < 5; i++)add('ship', (i % 2 ? 1 : -1) * R(75, 110), 0, -i * D / 5, 9);
+        for (let i = 0; i < 2; i++) { const z = -D * (i ? .72 : .35) - R(-45, 45), side = i ? 1 : -1; add('meteor', side * R(72, 108), path(z) + R(36, 58), z, 5); const meteor = obs[obs.length - 1]; meteor.vx = -side * R(18, 28); meteor.vy = -R(12, 20); meteor.vz = R(-1, 4); meteor.o.rotation.z = side < 0 ? 0 : Math.PI; meteor.o.scale.setScalar(1.35) }
         for (let i = 1; i < 4; i++)add('cloud', R(-35, 35), path(-i * D / 4) + R(5, 20), -i * D / 4, 11);
         if (P.wing) for (let i = 1; i < 12; i++) { const z = -i * D / 12.5; add(i % 2 ? 'fire' : 'gold', Math.sin(i * 1.7) * 18, path(z), z, 9) } shade()
     }
@@ -250,10 +277,35 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
             o.o.updateMatrixWorld(true);
             o.o.traverse(m => {
                 if (hit || !m.isMesh || m.material.transparent || m.material === ink) return; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox();
-                g.boundingBox.getCenter(c); g.boundingBox.getSize(h).multiplyScalar(/Sphere|Cone|Torus|Cylinder/.test(g.type) ? .4 : .48); inv.copy(m.matrixWorld).invert();
+                g.boundingBox.getCenter(c); g.boundingBox.getSize(h); inv.copy(m.matrixWorld).invert();
                 for (const [x, y, z, r] of pts) {
-                    v.set(x, y, z).applyMatrix4(inv).sub(c); v.x = Math.max(-h.x, Math.min(h.x, v.x)); v.y = Math.max(-h.y, Math.min(h.y, v.y)); v.z = Math.max(-h.z, Math.min(h.z, v.z)); v.add(c).applyMatrix4(m.matrixWorld);
-                    if ((v.x - x) ** 2 + (v.y - y) ** 2 + (v.z - z) ** 2 < r * r) { hit = true; break }
+                    v.set(x, y, z).applyMatrix4(inv).sub(c);
+                    const nearest = v.clone();
+                    if (g.type == 'SphereGeometry' || g.type == 'IcosahedronGeometry') {
+                        if (!g.boundingSphere) g.computeBoundingSphere(); const radius = g.parameters.radius || g.boundingSphere.radius, length = v.length();
+                        if (length > radius && length > 0) nearest.copy(v).multiplyScalar(radius / length);
+                    } else if (g.type == 'TorusGeometry') {
+                        const major = g.parameters.radius, tube = g.parameters.tube, radial = Math.hypot(v.x, v.y), delta = Math.hypot(radial - major, v.z);
+                        if (delta > tube && delta > 0) { const ratio = tube / delta, ringRadius = major + (radial - major) * ratio; const around = radial > 0 ? ringRadius / radial : 0; nearest.set(radial > 0 ? v.x * around : Math.max(0, major - tube), radial > 0 ? v.y * around : 0, v.z * ratio) }
+                    } else if (g.type == 'CylinderGeometry' || g.type == 'ConeGeometry') {
+                        const p = g.parameters, half = p.height / 2, bottom = p.radiusBottom ?? p.radius, top = p.radiusTop ?? 0, radial = Math.hypot(v.x, v.z);
+                        const t = Math.max(0, Math.min(1, (v.y + half) / p.height)), radiusAtY = bottom + (top - bottom) * t;
+                        if (Math.abs(v.y) <= half && radial <= radiusAtY) nearest.copy(v);
+                        else {
+                            let best = Infinity, qx = 0, qy = 0, qz = 0;
+                            const consider = (cx, cy, cz) => { const dist = (v.x - cx) ** 2 + (v.y - cy) ** 2 + (v.z - cz) ** 2; if (dist < best) { best = dist; qx = cx; qy = cy; qz = cz } };
+                            const slopeX = top - bottom, slopeY = p.height, profT = Math.max(0, Math.min(1, ((radial - bottom) * slopeX + (v.y + half) * slopeY) / (slopeX * slopeX + slopeY * slopeY)));
+                            const sideRadius = bottom + slopeX * profT, sideY = -half + slopeY * profT, unitX = radial ? v.x / radial : 0, unitZ = radial ? v.z / radial : 0;
+                            consider(unitX * sideRadius, sideY, unitZ * sideRadius);
+                            const capRadial = Math.min(radial, bottom); consider(unitX * capRadial, -half, unitZ * capRadial);
+                            const capTopRadial = Math.min(radial, top); consider(unitX * capTopRadial, half, unitZ * capTopRadial);
+                            nearest.set(qx, qy, qz);
+                        }
+                    } else {
+                        nearest.set(Math.max(-h.x / 2, Math.min(h.x / 2, v.x)), Math.max(-h.y / 2, Math.min(h.y / 2, v.y)), Math.max(-h.z / 2, Math.min(h.z / 2, v.z)));
+                    }
+                    nearest.add(c).applyMatrix4(m.matrixWorld);
+                    if ((nearest.x - x) ** 2 + (nearest.y - y) ** 2 + (nearest.z - z) ** 2 <= r * r) { hit = true; break }
                 }
             });
             return hit
@@ -288,13 +340,13 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
                 P.slow = Math.max(0, P.slow - dt); P.magnet = Math.max(0, P.magnet - dt); P.spin = Math.max(0, P.spin - dt); if (lift) P.spin = 0;
                 if (dive) prog('dive', dt); if (brake) P.braked = 1; const up = lift && P.y < 450;
                 let v = 32 * (brake ? .35 : dive ? 1.5 : 1) * (P.slow ? .6 : 1), sink = up ? -(3 + save.up * .6) : P.k * (brake ? .45 : dive ? 3 : 1) * (wet ? 1.2 : 1);
-                if (P.t > 3) { if (!helper.visible) { helper.visible = true; P.score += 100; beep(900, .3, 'sine', 1500) } if (P.t < 20) { v *= 1.08; sink *= .9; P.score += dt * 10 } helper.position.set(P.x + 8 + Math.sin(t) * 2, P.y + 3 + Math.sin(t * 5) * .6, P.z - 5); if (helper.rotor) helper.rotor.rotation.y += dt * 30; if (helper.wings) helper.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * Math.sin(t * 12) * .6) }
+                if (P.t > 3) { if (save.pet) { if (!helper.visible) { helper.visible = true; P.score += 100; beep(900, .3, 'sine', 1500) } helper.position.set(P.x + 8 + Math.sin(t) * 2, P.y + 3 + Math.sin(t * 5) * .6, P.z - 5); if (helper.rotor) helper.rotor.rotation.y += dt * 30; if (helper.wings) helper.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * Math.sin(t * 12) * .6) } if (P.t < 20) { v *= 1.08; sink *= .9; P.score += dt * 10 } }
                 P.dr += (wind * 16 - P.dr) * Math.min(1, dt * 1.2); P.x += (P.vx + P.dr + Math.sin(t * 1.3) * wind * (wet ? 5 : 2) + (P.spin ? Math.sin(t * 9) * 25 : 0)) * dt; P.x = Math.max(-200, Math.min(200, P.x)); const ease = Math.min(1, dt * 3); P.v += (v * (1 + save.spd * .05) - P.v) * ease; P.s += ((sink > 0 ? sink * [1, .9, .8][save.chute] * (1 + (100 - save.cond) / 250) : sink) - P.s) * ease; P.z -= P.v * dt; P.y -= P.s * dt;
                 for (const o of obs) {
                     if (o.done || (o.drive && Math.abs(o.o.position.z - target) < 60)) continue; const q = o.o.position, dx = q.x - P.x, dz = q.z - P.z, dy = q.y + (q.y < 1 ? 2 : 0) - P.y;
                     if (o.k == 'coin' || o.k.endsWith('-pickup')) { if (Math.hypot(dx, dy, dz) < (o.k == 'coin' ? 5 : 6)) { o.done = true; o.o.visible = false; if (o.k == 'coin') { P.score += 20; save.coins++; beep(880, .12, 'sine', 1320) } else if (o.k == 'shield-pickup') { save.shield = Math.min(3, save.shield + 1); toast('Shield +1'); beep(660, .2, 'triangle', 990) } else if (o.k == 'magnet-pickup') { P.magnet = 12; toast('Magnet active: 12s'); beep(520, .3, 'sine', 1040) } else { P.slow = 4; toast('Slow motion: 4s'); beep(360, .3, 'sine', 720) } keep(); hud() } else if (o.k == 'coin' && P.magnet > 0 && Math.abs(dz) < 45) { o.o.position.x += (P.x - o.o.position.x) * Math.min(1, dt * 4); o.o.position.y += (P.y + 2 - o.o.position.y) * Math.min(1, dt * 4) } }
                     else if (o.k == 'cloud') { if (Math.hypot(dx, dy, dz) < o.r) $('fx').style.opacity = .8 }
-                    else if (o.k == 'cyclone') { const h = Math.hypot(dx, dz); if (h < 45 && Math.abs(dy) < 35) { P.x += Math.sign(dx) * (45 - h) * .35 * dt; if (h < o.r) { o.done = true; P.spin = 3.5; P.y = Math.max(3, P.y - 6); noise(3, 1, 350); beep(90, 1.5, 'sawtooth', 300) } } }
+                    else if (o.k == 'cyclone') { const h = Math.hypot(dx, dz); if (h < 45 && Math.abs(dy) < 28) P.x += Math.sign(dx) * (45 - h) * .35 * dt; if (h < 20 && Math.abs(dy) < 25) { o.done = true; P.spin = 3.5; P.y = Math.max(3, P.y - 6); noise(3, 1, 350); beep(90, 1.5, 'sawtooth', 300) } }
                     else if (o.k == 'fire' || o.k == 'gold') { if (Math.abs(dz) < 3 && Math.hypot(dx, dy) < o.r) { o.done = true; o.o.visible = false; P.score += o.k == 'gold' ? 150 : 100; prog('ring', 1); save.coins += 5; beep(800, .35, 'sine', 1600) } }
                     else { if (o.k == 'missile' && Math.abs(dy) < 4 && Math.abs(dz) < 4 && dx > 0 && dx < 18) P.slow = 1.5; if (touch(o)) { if (save.shield) { save.shield--; o.done = true; o.o.position.y = -999; burst(0x4cc9f0); boom(); keep(); hud(); show('<div class="big">🛡️</div>', false); setTimeout(() => st == 'fly' && show('', false), 900) } else return crash() } }
                 }
@@ -320,12 +372,44 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
             const left = Math.max(0, P.z - target); $('m').textContent = (left | 0) + 'm'; $('info').textContent = '🚩' + save.stage + '/10'; const lv = $('live'); if (lv) lv.innerHTML = `📏 ${P.y | 0} m<br>💨 ${P.dr < -1 ? '⬅️' : P.dr > 1 ? '➡️' : ''} ${Math.abs(P.dr) | 0} m/s<br>⚡ ${(P.v * 3.6) | 0} km/h<br>👁️ ${['Back', 'First person', 'Side'][+pov]}${M ? '<br>📋 ' + M.t + ' ' + (M.done ? '✅' : Math.floor(M.n) + '/' + M.goal) : ''}`;
             const done = Math.max(0, Math.min(100, 100 - left / D * 100)); $('fill').style.height = done + '%'; $('you').style.bottom = done + '%'; $('riv').innerHTML = bots.map((b, n) => `<i style="bottom:${Math.min(100, P.t / b.T * 100)}%;background:${['#9b4dff', '#00c48c', '#ff3f8e'][n]}"></i>`).join('')
         }
+        const TOUR = [
+            ['#left', 'Steer left', 'Hold this button to move the skydiver left.'],
+            ['#lift', 'Lift up', 'Hold to slow the descent and gain a little height.'],
+            ['#brake', 'Brake', 'Hold BRAKE to slow forward speed and prepare a safer landing.'],
+            ['#dive', 'Dive down', 'Hold to dive faster through the course. A deploy button appears near landing in wingsuit mode.'],
+            ['#right', 'Steer right', 'Hold this button to move the skydiver right.'],
+            ['#motion', 'Tilt steering', 'Turn Tilt on to steer by moving your phone. The distance meter hides while tilt steering is on.'],
+            ['#x', 'Steer slider', 'When tilt is off, drag this slider to steer.'],
+            ['#w', 'Wind', 'Set wind strength here; wind pushes the skydiver sideways.'],
+            ['#music', 'Background music', 'Tap to start or stop the music. The button label and color show its current state.'],
+            ['#mute', 'Sound effects', 'Mute or restore the wind and game sound effects.'],
+            ['#cam', 'Camera', 'Cycle between the available camera views.'],
+            ['#pause', 'Pause', 'Pause or resume the flight.'],
+            ['#S', 'Solo flight', 'Play a solo run without the rival flyers.'],
+            ['#M', 'Race mode', 'Race against the other flyers and compare landing results.'],
+            ['#inf', 'Flight information', 'Open the live flight details panel.'],
+            ['#gear', 'Coin shop', 'Spend coins on upgrades, repairs, and the optional Sky buddy companion.'],
+            ['#dist', 'Distance to landing', 'Track how far you are from the landing target.'],
+            ['#skins', 'Suit colors', 'Tap a color swatch to change your canopy and suit colors.'],
+            ['#info', 'Level and coins', 'See your current stage and coin count.'],
+            ['#reset', 'Reset layout', 'Return the movable HUD panels to their default positions.'],
+            ['#intro', 'Tutorial again', 'Tap this i button any time to replay this introduction.']
+        ];
+        let tourIndex = -1;
+        function showTour(index) {
+            document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+            if (index < 0 || index >= TOUR.length) { $('tour').hidden = true; document.body.classList.remove('touring'); paused = false; try { localStorage.setItem('sky.tour.seen', '1') } catch (e) { } return }
+            tourIndex = index; paused = true; const [selector, title, text] = TOUR[index], target = document.querySelector(selector);
+            $('tourTitle').textContent = title; $('tourText').textContent = text; $('tourCount').textContent = `CONTROL ${index + 1} / ${TOUR.length}`; $('tourBack').disabled = index === 0; $('tourNext').textContent = index === TOUR.length - 1 ? 'Finish' : 'Next';
+            $('tour').hidden = false; document.body.classList.add('touring'); const panel = target ? target.closest('.p') || target : null; if (panel) panel.classList.add('tour-highlight');
+        }
+        $('tourNext').onclick = () => showTour(tourIndex + 1);
+        $('tourBack').onclick = () => showTour(tourIndex - 1);
+        $('tourSkip').onclick = () => showTour(TOUR.length);
+        try { if (!localStorage.getItem('sky.tour.seen')) setTimeout(() => showTour(0), 500) } catch (e) { setTimeout(() => showTour(0), 500) }
         // UI
-        // info card stays hidden until the info button is tapped
-        const tele = $('tele'), inf = document.createElement('button'); inf.id = 'inf'; inf.textContent = 'ℹ️'; inf.setAttribute('aria-label', 'info'); $('side').prepend(inf);
-        tele.style.display = 'none'; tele.style.right = '64px'; $('side').style.zIndex = 3;
-        inf.onclick = () => { const open = tele.style.display == 'none'; tele.style.display = open ? '' : 'none'; inf.classList.toggle('on', open) };
-        $('motion').onclick = async e => { audio(); if (!tilt && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { try { const result = await DeviceOrientationEvent.requestPermission(); if (result !== 'granted') return } catch (err) { return } } tilt = !tilt; e.currentTarget.textContent = tilt ? 'Tilt: on' : 'Tilt: off'; e.currentTarget.classList.toggle('on', tilt); document.body.classList.toggle('tilt-on', tilt); if (tilt) $('x').value = 0; };
+        const tele = $('tele'), inf = document.createElement('button'); inf.id = 'inf'; inf.innerHTML = '&#x2139;&#xFE0F;'; inf.setAttribute('aria-label', 'Show flight information'); $('side').prepend(inf); tele.style.display = 'none'; tele.style.right = '64px'; $('side').style.zIndex = 3; inf.onclick = () => { const open = tele.style.display == 'none'; tele.style.display = open ? '' : 'none'; inf.classList.toggle('on', open) };
+        $('motion').onclick = async e => { const button = e.currentTarget; audio(); if (!tilt && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { try { const result = await DeviceOrientationEvent.requestPermission(); if (result !== 'granted') return } catch (err) { return } } tilt = !tilt; button.textContent = tilt ? 'Tilt: on' : 'Tilt: off'; button.setAttribute('aria-pressed', String(tilt)); button.classList.toggle('on', tilt); document.body.classList.toggle('tilt-on', tilt); if (tilt) $('x').value = 0; };
         window.addEventListener('deviceorientation', e => { if (!tilt || e.gamma == null) return; tiltValue = Math.max(-1, Math.min(1, e.gamma / 28)) }, { passive: true });
         $('music').onclick = () => { audio(); toggleMusic(!musicOn) };
         ['left', 'right'].forEach(k => { const b = $(k), off = () => { keys[k] = false; b.classList.remove('on') }; b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys[k] = true; b.classList.add('on'); audio() }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = off });
@@ -337,16 +421,17 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
         $('pause').onclick = e => { paused = !paused; e.target.textContent = paused ? '▶️' : '⏸️'; if (AC) paused ? AC.suspend() : AC.resume() };
         $('mute').onclick = e => { muted = !muted; e.target.textContent = muted ? '🔇' : '🔊'; audio(); master.gain.value = muted ? 0 : .5 };
         $('cam').onclick = () => pov = (pov + 1) % 3;
+        $('intro').onclick = () => showTour(0);
         ['S', 'M'].forEach(k => $(k).onclick = () => { mode = k; $('S').className = k == 'S' ? 'on' : ''; $('M').className = k == 'M' ? 'on' : ''; build() });
         [['#ff5a36', '#ffd23f'], ['#00c2ff', '#7b2ff7'], ['#21d07a', '#f8ff6b'], ['#ff2e93', '#ffffff']].forEach(c => { const b = document.createElement('button'); b.style.background = `linear-gradient(135deg,${c})`; b.onclick = () => { [save.c1, save.c2] = c; skin() }; $('skins').append(b, ' ') });
         function skin() { keep(); const old = me, d = diver(save.c1, save.c2, save.suit); dress(d, P.wing); d.chute.visible = old.chute.visible; scene.remove(old.g); me = d; scene.add(d.g) }
-        const ITEMS = { turn: ['↔️ Turn', 5, n => 50 * (n + 1)], up: ['⬆️ Up-lift', 5, n => 50 * (n + 1)], spd: ['⚡ Speed', 5, n => 60 * (n + 1)], chute: ['🪂 Better chute', 2, n => 300 * (n + 1)], shield: ['🛡️ Crash shield', 3, () => 120] };
+        const ITEMS = { turn: ['Turn', 5, n => 50 * (n + 1)], up: ['Up-lift', 5, n => 50 * (n + 1)], spd: ['Speed', 5, n => 60 * (n + 1)], chute: ['Better chute', 2, n => 300 * (n + 1)], shield: ['Crash shield', 3, () => 120], pet: ['Sky buddy', 1, () => 250] };
         function shop() {
             const btn = (k, c, off) => `<button data-u="${k}" ${off || save.coins < c ? 'disabled style="opacity:.4"' : ''}>🪙${c}</button>`;
-            $('shop').innerHTML = `<b>🛒 Shop · 🪙 ${save.coins}</b>` + Object.entries(ITEMS).map(([k, [n, max, c]]) => `<label>${n} ${save[k]}/${max} ${btn(k, c(save[k]), save[k] >= max)}</label>`).join('') + `<label>🔧 Repair ${save.cond}% ${btn('fix', 60, save.cond > 99)}</label>` + [['c1', 'Canopy'], ['c2', 'Gradient'], ['suit', 'Suit']].map(([k, n]) => `<label>${n}<input type="color" data-c="${k}" value="${save[k]}"></label>`).join('') + `<label>Stage<select>${Array.from({ length: save.max }, (_, i) => `<option value="${i + 1}" ${i + 1 == save.stage ? 'selected' : ''}>Stage ${i + 1}</option>`).join('')}</select></label>`
+            $('shop').innerHTML = `<b>🛒 Shop · 🪙 ${save.coins}</b>` + Object.entries(ITEMS).map(([k, [n, max, c]]) => `<label>${n} ${save[k] || 0}/${max} ${btn(k, c(save[k] || 0), (save[k] || 0) >= max)}</label>`).join('') + `<label>🔧 Repair ${save.cond}% ${btn('fix', 60, save.cond > 99)}</label>` + [['c1', 'Canopy'], ['c2', 'Gradient'], ['suit', 'Suit']].map(([k, n]) => `<label>${n}<input type="color" data-c="${k}" value="${save[k]}"></label>`).join('') + `<label>Stage<select>${Array.from({ length: save.max }, (_, i) => `<option value="${i + 1}" ${i + 1 == save.stage ? 'selected' : ''}>Stage ${i + 1}</option>`).join('')}</select></label>`
         }
         $('gear').onclick = () => { const s = $('shop'); s.style.display = s.style.display == 'flex' ? 'none' : 'flex'; shop() };
-        $('shop').onclick = e => { const k = e.target.dataset.u; if (!k) return; if (k == 'fix') { save.coins -= 60; save.cond = 100 } else { save.coins -= ITEMS[k][2](save[k]); save[k]++ } keep(); shop(); hud(); beep(700, .2, 'triangle', 1100) };
+        $('shop').onclick = e => { const k = e.target.dataset.u; if (!k) return; if (k == 'fix') { save.coins -= 60; save.cond = 100 } else { save.coins -= ITEMS[k][2](save[k]); save[k]++ } keep(); shop(); hud(); if (k == 'pet' && helper) { toast('Sky buddy unlocked'); helper.visible = true } beep(700, .2, 'triangle', 1100) };
         $('shop').onchange = e => { const k = e.target.dataset.c; if (k) { save[k] = e.target.value; skin() } else if (e.target.tagName == 'SELECT') { save.stage = +e.target.value; keep(); build() } };
         document.querySelectorAll('.p').forEach(el => { if (el.id == 'steer' || el.id == 'act') return; let s; el.onpointerdown = e => { if (e.target.closest('button,input,select,label')) return; s = [e.clientX - (el.dx || 0), e.clientY - (el.dy || 0)]; el.setPointerCapture(e.pointerId) }; el.onpointermove = e => { if (!s) return; el.dx = e.clientX - s[0]; el.dy = e.clientY - s[1]; el.style.transform = `translate(${el.dx}px,${el.dy}px)` }; el.onpointerup = el.onpointercancel = () => s = null });
         $('reset').onclick = () => document.querySelectorAll('.p').forEach(el => { el.dx = el.dy = 0; el.style.transform = '' });
