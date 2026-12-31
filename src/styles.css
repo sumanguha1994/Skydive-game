@@ -80,6 +80,19 @@ body{background:#101827}
 #steer{bottom:calc(67px + env(safe-area-inset-bottom));}
 @media(max-width:520px){#act{gap:5px;padding-top:5px}#act button{height:47px;font-size:16px}#act button small{font-size:7px}#steer{bottom:calc(67px + env(safe-area-inset-bottom))}}
 
+#dep.deploy-button{position:fixed;z-index:20;left:50%;bottom:calc(168px + env(safe-area-inset-bottom));transform:translateX(-50%);height:52px;min-width:min(240px,72vw);padding:0 18px;border-width:3px;border-color:#15324a;background:linear-gradient(135deg,#fff178,#ffb52e);color:#111b36;box-shadow:0 5px 0 #16304a,0 0 22px #ffe85c99;font-size:16px;letter-spacing:.025em;white-space:nowrap;animation:deployPulse 1s ease-in-out infinite alternate}
+#dep.deploy-button:active{transform:translate(-50%,3px);box-shadow:0 2px 0 #16304a}
+@keyframes deployPulse{to{filter:brightness(1.12);box-shadow:0 5px 0 #16304a,0 0 30px #ffe85ccc}}
+#msg .group-scoreboard{margin:12px auto 4px;padding:10px;border:1px solid #c4e9ff88;border-radius:12px;background:#10182799;text-align:left;max-height:190px;overflow:auto}
+.group-scoreboard h3{margin:0 0 7px;text-align:center;font-size:16px}
+.group-scoreboard-status,.group-scoreboard-winner{margin:6px 0;text-align:center;font-size:12px;font-weight:800;color:#cbeeff}
+.group-score-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:6px;padding:5px 2px;border-top:1px solid #ffffff20;font-size:13px}
+.group-score-row .group-player-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.group-score-row .group-player-score{font-variant-numeric:tabular-nums;font-weight:900;color:#ffe27b}
+.group-score-row.winner{color:#ffe27b}
+.group-score-row .group-treat{grid-column:2/4;color:#ffc99b;font-size:10px;font-weight:750}
+@media(max-height:620px){#dep.deploy-button{bottom:calc(138px + env(safe-area-inset-bottom));height:46px;font-size:14px}.group-scoreboard{max-height:125px!important}}
+
 
 #network{font-size:18px;min-width:36px}
 #network.on{background:#4cc9f0;color:#082236}
