@@ -131,3 +131,9 @@ body{background:#101827}
 .leaderboard-row strong{color:#ffe27b}
 .play-invite{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-top:10px;padding:9px;border:1px solid #8bdfff66;border-radius:12px;background:#0b1426}
 .play-invite[hidden]{display:none}
+#spectateHud[hidden]{display:none}
+#spectateHud{position:fixed;z-index:130;top:calc(60px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:calc(100vw - 18px);padding:7px 9px;border:2px solid #8bdfff;border-radius:14px;background:#101827eF;color:#fff;box-shadow:0 5px 20px #0008}
+#spectateName{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:850}
+#spectateHud button{min-height:32px;padding:4px 9px;font-size:11px}
+#riv .group-marker{z-index:4;width:9px;height:9px;border:1px solid #fff;box-shadow:0 0 5px #000}
+#riv .group-marker b{position:absolute;left:12px;top:-4px;padding:1px 3px;border-radius:4px;background:#111c;color:#fff;font-size:8px;line-height:1.3;white-space:nowrap;text-shadow:0 1px 2px #000}

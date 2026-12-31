@@ -44,6 +44,7 @@ export default function App() {
       <div className="p" id="options"><button id="motion" aria-label="toggle motion steering" aria-pressed="false">Tilt: off</button><button id="music" aria-label="toggle background music" aria-pressed="false">Music: off</button><button id="install" hidden>Install app</button></div>
       <div className="p" id="shop"></div>
       <div className="p" id="tele"></div><div id="msg"></div><div id="toast" aria-live="polite"></div>
+      <div id="spectateHud" hidden><span id="spectateName">Spectating</span><button id="spectateNext">Next flyer</button><button id="spectateExit">Exit</button></div>
       <div id="networkModal" hidden>
         <section className="network-card" role="dialog" aria-modal="true" aria-labelledby="networkTitle">
           <header><div><small>SKY DIVE 3D</small><h2 id="networkTitle">Group flight</h2></div><button id="networkClose" aria-label="Close group flight">&times;</button></header>

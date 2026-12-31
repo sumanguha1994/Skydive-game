@@ -28,6 +28,13 @@ alter table public.profiles enable row level security;
 alter table public.friend_requests enable row level security;
 alter table public.leaderboard_scores enable row level security;
 
+grant usage on schema public to authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update on public.friend_requests to authenticated;
+grant select, insert on public.leaderboard_scores to authenticated;
+grant usage, select on sequence public.friend_requests_id_seq to authenticated;
+grant usage, select on sequence public.leaderboard_scores_id_seq to authenticated;
+
 drop policy if exists "Signed-in players can read profiles" on public.profiles;
 create policy "Signed-in players can read profiles" on public.profiles
   for select to authenticated using (true);

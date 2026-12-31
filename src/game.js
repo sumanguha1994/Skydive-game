@@ -26,10 +26,10 @@ export default function startGame() {
     const limb = (p, a, b, r1, r2, c) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), m = mesh(new T.CylinderGeometry(r2, r1, d.length(), 12), c, p); m.position.copy(A).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); mesh(new T.SphereGeometry(r2, 10, 8), m.material, p, ...b); return m };
     function mesh(g, c, p, x = 0, y = 0, z = 0) { const m = new T.Mesh(g, typeof c == 'object' ? c : mat(c)); m.position.set(x, y, z); p.add(m); return m }
     const box = (p, w, h, d, c, x, y, z) => mesh(new T.BoxGeometry(w, h, d), c, p, x, y, z), ball = (p, r, c, x, y, z) => mesh(new T.SphereGeometry(r, 10, 8), c, p, x, y, z), cone = (p, r, h, c, x, y, z) => mesh(new T.ConeGeometry(r, h, 8), c, p, x, y, z);
-    function grad(a, b) { return new T.MeshToonMaterial({ gradientMap: ramp, side: T.DoubleSide, map: tex(576, 64, x => { const l = x.createLinearGradient(0, 0, 576, 0); l.addColorStop(0, a); l.addColorStop(.5, b); l.addColorStop(1, a); x.fillStyle = l; x.fillRect(0, 0, 576, 64); for (let i = 0; i <= 18; i++) { x.fillStyle = i % 2 ? '#0002' : '#0007'; x.fillRect(i * 32 - 1, 0, i % 2 ? 2 : 4, 64) } x.fillStyle = '#fff5'; x.fillRect(0, 30, 576, 3) }) }) }
+    function grad(a, b, name = '') { return new T.MeshToonMaterial({ gradientMap: ramp, side: T.DoubleSide, map: tex(576, 64, x => { const l = x.createLinearGradient(0, 0, 576, 0); l.addColorStop(0, a); l.addColorStop(.5, b); l.addColorStop(1, a); x.fillStyle = l; x.fillRect(0, 0, 576, 64); for (let i = 0; i <= 18; i++) { x.fillStyle = i % 2 ? '#0002' : '#0007'; x.fillRect(i * 32 - 1, 0, i % 2 ? 2 : 4, 64) } x.fillStyle = '#fff5'; x.fillRect(0, 30, 576, 3); if (name) { x.font = '900 26px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.strokeStyle = '#111827'; x.strokeText(name.slice(0, 16), 288, 32); x.fillStyle = '#fff'; x.fillText(name.slice(0, 16), 288, 32) } }) }) }
     const rib = (s, c, t) => { const a = s * .66, r = 8.4, up = Math.sin(c), th = (up > 0 ? .75 * up : .18 * up) * (1 - .3 * Math.cos(c)) * t; return new T.Vector3((r + th) * Math.sin(a), (r + th) * Math.cos(a) - 1.4, -1.7 * Math.cos(c)) };
-    function diver(c1, c2, suit) {
-        const g = new T.Group(), body = new T.Group(); g.add(body); const gm = grad(c1, c2), sm = mat(suit, .8), dk = mat(0x171a20, .6);
+    function diver(c1, c2, suit, displayName = '') {
+        const g = new T.Group(), body = new T.Group(); g.add(body); const gm = grad(c1, c2, displayName), sm = mat(suit, .8), dk = mat(0x171a20, .6);
         const torso = limb(body, [0, -.6, 0], [0, .75, 0], .34, .48, sm); torso.scale.z = .7;
         ball(body, .55, mat(0xffd23f), 0, 1.35, 0); mesh(new T.SphereGeometry(.57, 14, 10, 3.6, 2.2, 1.1, .8), mat(0x0b1420, .05, .9), body, 0, 1.28, 0);
         box(body, .72, 1, .38, mat(c1, .7), 0, .15, .42); box(body, .8, .12, .62, dk, 0, -.35, 0);
@@ -162,14 +162,14 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
     let st, P, me, obs, bots, D, target, pin, sea, rain, helper, boat, parts, mode = 'S', pov = false, paused = false, keys = {}, wx, season = 'Summer';
     let tilt = false, tiltValue = 0, musicOn = false, toastTimer = 0;
     let multiplayer = null, roomProfile = null, onlineRoster = [], peerActors = new Map(), peerStates = new Map(), groupFlightId = null, groupStage = null, groupSeed = 0, groupIsActive = false, groupChoiceLocked = false, spectatingId = null, groupFinishedIds = new Set(), groupParticipants = new Set(), lastNetworkSend = 0, connectionStatus = 'CLOSED';
-    let social = null, socialUser = null, pendingPlayInvite = null;
+    let social = null, socialUser = null, pendingPlayInvite = null, spectatorPreviousMarkup = '', spectatorPreviousClass = 'card';
     const dayKey = () => new Date().toISOString().slice(0, 10);
     if (!save.daily || save.daily.date !== dayKey()) save.daily = { date: dayKey(), near: 0, done: false };
     function toast(text) { const el = $('toast'); el.textContent = text; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1300) }
     const stageForFlight = () => groupIsActive && groupStage ? groupStage : save.stage;
     function spawnRemoteActors() {
         if (!scene || !roomProfile) return; peerActors.clear();
-        for (const peer of onlineRoster) { if (!peer.id || peer.id == roomProfile.id) continue; const actor = diver(peer.c1 || '#4cc9f0', peer.c2 || '#ffffff', peer.suit || '#2458d6'); dress(actor, false); actor.g.visible = false; scene.add(actor.g); peerActors.set(peer.id, { actor, state: peerStates.get(peer.id) || null, wing: false }) }
+        for (const peer of onlineRoster) { if (!peer.id || peer.id == roomProfile.id) continue; const actor = diver(peer.c1 || '#4cc9f0', peer.c2 || '#ffffff', peer.suit || '#2458d6', peer.name || ''); dress(actor, false); actor.g.visible = false; scene.add(actor.g); peerActors.set(peer.id, { actor, state: peerStates.get(peer.id) || null, wing: false }) }
     }
     function startGroupFlight(packet) {
         spectatingId = null;
@@ -177,9 +177,11 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
     }
     function spectateNext() {
         const now = Date.now(), live = [...peerActors.entries()].filter(([, peer]) => peer.state?.flightId == groupFlightId && peer.state?.status == 'fly' && now - peer.state.sentAt < 2600);
-        if (!live.length) { spectatingId = null; toast('No other group flyers are still flying'); return }
-        const current = live.findIndex(([id]) => id == spectatingId); spectatingId = live[(current + 1) % live.length][0]; toast('Spectating ' + (peerActors.get(spectatingId)?.state?.name || 'group flyer'));
+        if (!live.length) { if (spectatingId) exitSpectator(); toast('No other group flyers are still flying'); return }
+        if (!spectatingId) { spectatorPreviousMarkup = $('msg').innerHTML; spectatorPreviousClass = $('msg').className }
+        const current = live.findIndex(([id]) => id == spectatingId); spectatingId = live[(current + 1) % live.length][0]; me.g.visible = false; $('msg').replaceChildren(); $('msg').className = ''; $('spectateHud').hidden = false; $('spectateName').textContent = 'Watching ' + (peerActors.get(spectatingId)?.state?.name || 'group flyer');
     }
+    function exitSpectator() { spectatingId = null; if (me?.g) me.g.visible = true; $('spectateHud').hidden = true; $('msg').innerHTML = spectatorPreviousMarkup; $('msg').className = spectatorPreviousClass }
     function syncPetToggle() {
         const button = $('petToggle'); if (!button) return; const active = save.petOn !== false; button.hidden = !save.pet; button.innerHTML = '&#x1F43E; ' + (active ? 'ON' : 'OFF'); button.classList.toggle('off', !active); button.setAttribute('aria-pressed', String(!!save.pet && active));
     }
@@ -193,7 +195,7 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
         const host = !!roomProfile?.host, ready = onlineRoster.length >= 2, groupDone = groupIsActive && [...groupParticipants].every(id => groupFinishedIds.has(id)); start.disabled = !host || connectionStatus != 'SUBSCRIBED' || !ready || (groupIsActive && !groupDone); start.textContent = host ? groupIsActive ? groupDone ? 'Start next group flight' : 'Waiting for group to finish' : ready ? 'Start group flight' : 'Waiting for another flyer' : 'Waiting for host';
         if (connectionStatus == 'SUBSCRIBED') $('networkStatus').textContent = `Connected | ${onlineRoster.length} flyer${onlineRoster.length == 1 ? '' : 's'}`;
         for (const [id, peer] of peerActors) if (!onlineRoster.some(player => player.id == id)) { scene?.remove(peer.actor.g); peerActors.delete(id); peerStates.delete(id) }
-        for (const player of onlineRoster) if (player.id != roomProfile?.id && !peerActors.has(player.id) && scene) { const avatar = diver(player.c1 || '#4cc9f0', player.c2 || '#ffffff', player.suit || '#2458d6'); dress(avatar, false); avatar.g.visible = false; scene.add(avatar.g); peerActors.set(player.id, { actor: avatar, state: peerStates.get(player.id) || null, wing: false }) }
+        for (const player of onlineRoster) if (player.id != roomProfile?.id && !peerActors.has(player.id) && scene) { const avatar = diver(player.c1 || '#4cc9f0', player.c2 || '#ffffff', player.suit || '#2458d6', player.name || ''); dress(avatar, false); avatar.g.visible = false; scene.add(avatar.g); peerActors.set(player.id, { actor: avatar, state: peerStates.get(player.id) || null, wing: false }) }
     }
     function networkPacket(type, packet) {
         if (!packet) return;
@@ -240,7 +242,7 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
         P = { x: 0, y: 380 * R(.97, 1.08), z: 0, vx: 0, t: 0, score: 0, spin: 0, slow: 0, magnet: 0, i: 1, wing: false, open: true, nears: 0, history: [], eclipseStart: tod == 2 ? D : R(12, D / 32 * .42), eclipseDuration: 23, eclipseNotified: false }; P.h = P.y; P.v = 32; P.k = 380 * 32 / D; P.s = P.k; P.dr = 0; $('w').value = 50; P.f = 6; P.wt = groupIsActive ? 999 : save.flights % 2 ? 30 : 999;
         target = -D; pin = new T.Group(); cone(pin, 6, 14, 0xff1f3d, 0, 24, 0).rotation.x = Math.PI; ball(pin, 6, 0xff1f3d, 0, 32, 0);[14, 8, 3].forEach((r, i) => mesh(new T.CircleGeometry(r, 32), i % 2 ? 0xffffff : 0xff1f3d, pin, 0, .2 + i * .1, 0).rotation.x = -1.5708); scene.add(pin);
         const pl = make('plane'); pl.scale.setScalar(2); pl.position.set(0, P.y + 6, 8); scene.add(pl); P.plane = pl;
-        me = diver(save.c1, save.c2, save.suit); dress(me, false); me.chute.visible = false; scene.add(me.g); spawnRemoteActors();
+        me = diver(save.c1, save.c2, save.suit, groupIsActive ? roomProfile?.name || '' : ''); dress(me, false); me.chute.visible = false; scene.add(me.g); spawnRemoteActors();
         bots = mode == 'M' ? ['#9b4dff', '#00c48c', '#ff3f8e'].map((c, i) => { const b = diver(c, '#ffffff', c); dress(b, false); b.x = [-14, 12, 22][i]; b.T = D / 32 * R(.94, 1.12); scene.add(b.g); return b }) : [];
         const n = D * 1.3, pos = [], rn = []; for (let i = 0; i < 900; i++)pos.push(new T.Vector3(R(-60, 60), R(-30, 60), R(-120, 20))); rain = new T.Points(new T.BufferGeometry().setFromPoints(pos), new T.PointsMaterial({ color: wx == 'snow' ? 0xffffff : 0xaaccff, size: wx == 'snow' ? .6 : .35, map: puff, transparent: true, depthWrite: false })); rain.visible = wx == 'snow' || wx == 'storm'; scene.add(rain);
         obs = []; boat = null; parts = []; M = null; const q = []; for (let i = 0; i < 50; i++) { const x = (i % 2 ? 1 : -1) * R(7, 32), y = R(-25, 25), z = R(-60, 0); q.push(new T.Vector3(x, y, z), new T.Vector3(x, y + 3, z)) } for (let i = 0; i < 70; i++) { const c = new T.Sprite(new T.SpriteMaterial({ map: puff, transparent: true, opacity: .55, depthWrite: false })); c.position.set((i % 2 ? 1 : -1) * R(28, 80), R(5, 380), -R(30, D)); c.scale.set(R(10, 22), R(5, 9), 1); scene.add(c) }
@@ -326,7 +328,7 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
         st = 'end'; const e = Math.hypot(P.x, P.z - target), acc = crashed ? 0 : Math.max(0, Math.round(100 - Math.max(0, e - 3) * 1.2));
         if (!crashed) { if (acc >= 80) prog('land', 1); if (!P.braked && acc >= 50) prog('nobrake', 1) } const levelStage = stageForFlight(); let coins = acc >= 70 ? Math.round(acc / 2) + levelStage * 5 : 0, place = ''; if (bots.length && !crashed) { const r = 1 + bots.filter(b => b.T < P.t).length; place = ['🥇 1st', '🥈 2nd', '🥉 3rd', '4th'][r - 1]; coins += [60, 35, 20, 0][r - 1] }
         coins += P.score / 20 | 0; const pts = Math.round(P.score + acc * 10), tm = (P.t / 60 | 0).toString().padStart(2, '0') + ':' + (P.t % 60 | 0).toString().padStart(2, '0');
-        save.coins += coins; if (acc >= 70) save.level++; if (groupIsActive && roomProfile && multiplayer?.isConnected()) { groupFinishedIds.add(roomProfile.id); multiplayer.send('group-finished', { flightId: groupFlightId, id: roomProfile.id, score: pts }).catch(() => {}); refreshNetworkRoster(onlineRoster) } if (socialUser) social.saveScore(pts, levelStage).then(refreshLeaderboard).catch(error => socialMessage('Score could not be saved: ' + (error.message || 'unknown error'))); const b = save.best[levelStage] || { s: 0, t: null }; b.s = Math.max(b.s, pts); if (acc >= 70 && (!b.t || P.t < b.t)) b.t = P.t; save.best[levelStage] = b; const next = acc >= 90 && levelStage < 50; if (next) save.max = Math.max(save.max, levelStage + 1); keep();
+        save.coins += coins; if (acc >= 70) save.level++; if (groupIsActive && roomProfile && multiplayer?.isConnected()) { groupFinishedIds.add(roomProfile.id); multiplayer.send('group-finished', { flightId: groupFlightId, id: roomProfile.id, score: pts }).catch(() => {}); refreshNetworkRoster(onlineRoster) } if (socialUser) social.saveScore(pts, levelStage).then(refreshLeaderboard).catch(error => socialMessage('Score could not be saved: ' + (error.message || 'unknown error'))); const b = save.best[levelStage] || { s: 0, t: null }; b.s = Math.max(b.s, pts); if (acc >= 70 && (!b.t || P.t < b.t)) b.t = P.t; save.best[levelStage] = b; const insideTarget = !crashed && e <= 15, next = (acc >= 90 || insideTarget) && levelStage < 50; if (next) save.max = Math.max(save.max, levelStage + 1); keep();
         if (!crashed) { beep(500, .6, 'triangle', 1000); if (acc >= 90) burst(0xffd23f) }
         show(`<h2>${crashed ? 'Crashed' : acc >= 90 ? 'Great landing' : 'Landed'} ${place}</h2><p>Landing ${acc}% | Score ${pts} | Coins +${coins} | Time ${tm}<br>Best ${b.s}${b.t ? ' | ' + b.t.toFixed(0) + 's' : ''} | Practice ${save.level}<br>Daily: ${Math.min(save.daily.near, 3)}/3 close calls ${save.daily.done ? 'complete' : 'in progress'}<br>${M ? M.t + (M.done ? ' complete +100 coins' : ' incomplete') : ''}</p><button onclick="playReplay()">Slow replay</button>${groupIsActive ? '<button onclick="spectateNext()">Spectate next player</button><button onclick="openGroupLobby()">Continue with group</button>' : '<button onclick="build()">New flight</button>'}${next && !groupIsActive ? '<button onclick="save.stage++;keep();build()">Next level</button>' : ''}`)
     }
@@ -381,14 +383,15 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
             return a.map(([x, y, z, r]) => [P.x + x, y, P.z + z, r])
         }
         function update(dt) {
+            const watched = spectatingId ? peerActors.get(spectatingId)?.state : null, spectatorLive = !!watched && watched.flightId == groupFlightId && watched.status == 'fly' && Date.now() - watched.sentAt < 2600, focus = spectatorLive ? watched : P, worldActive = st == 'fly' || spectatorLive;
             if (!held && $('x').value != 0) { const v = $('x').value * Math.exp(-dt * 9); $('x').value = Math.abs(v) < .5 ? 0 : v } const t = performance.now() / 1000, wind = ($('w').value - 50) / 50, wet = wx == 'storm';
             sea.material.uniforms.t.value = t; (scene.userData.foam || []).forEach(f => f.position.x = f.userData.f * (45 + Math.sin(t + f.position.z * .07) * 7));
-            pin.position.z = target; pin.visible = target - P.z > -450;
-            if (st == 'fly') { const a = streak.geometry.attributes.position; for (let i = 0; i < a.count; i += 2) { let y = a.getY(i) + dt * (keys.dive || keys.s ? 60 : 28); if (y > 25) y -= 50; a.setY(i, y); a.setY(i + 1, y + 3) } a.needsUpdate = true } streak.visible = st == 'fly'; streak.position.set(P.x, P.y, P.z);
+            pin.position.z = target; pin.visible = target - focus.z > -450;
+            if (worldActive) { const a = streak.geometry.attributes.position; for (let i = 0; i < a.count; i += 2) { let y = a.getY(i) + dt * (spectatorLive ? 28 : keys.dive || keys.s ? 60 : 28); if (y > 25) y -= 50; a.setY(i, y); a.setY(i + 1, y + 3) } a.needsUpdate = true } streak.visible = worldActive; streak.position.set(focus.x, focus.y, focus.z);
             for (const o of obs) {
-                if (o.drive && st == 'fly') o.o.position.z += o.drive * dt; if (o.seek && st == 'fly') { const gap = P.z - o.o.position.z; if (gap >= 0 && gap < 280) { const close = 1 - gap / 280, lead = Math.min(1.5, gap / Math.max(20, P.v || 32)), aimX = P.x + (P.vx || 0) * lead * .55, aimY = Math.max(4, P.y - (P.s || 5) * lead * .35), pull = (2 + Math.min(49, stageForFlight() - 1) / 49 * 6.5) * (o.seekStrength || 1) * (.25 + close * .75) * dt; o.o.position.x += Math.max(-pull, Math.min(pull, aimX - o.o.position.x)); o.o.position.y += Math.max(-pull * .7, Math.min(pull * .7, aimY - o.o.position.y)); o.o.position.z += (1.5 + close * (1 + Math.min(49, save.stage - 1) / 49 * 5)) * dt } } if (!o.done) o.o.visible = o.o.position.z - P.z > -320; if (o.k == 'meteor') { const pulse = .9 + Math.sin(t * 13 + o.o.position.z) * .1; if (o.o.userData.meteorHot) o.o.userData.meteorHot.scale.y = .68 * pulse; if (o.o.userData.meteorTrail) o.o.userData.meteorTrail.children.forEach(part => { part.material.opacity = .7 + pulse * .18 }) } if (o.o.rotor) o.o.rotor.rotation.y += dt * 30; if (o.o.userData.pickup) { o.o.rotation.y += dt * 2; o.o.position.y += Math.sin(t * 3 + o.o.position.z) * dt * .7 } if (o.k == 'cyclone') o.o.rotation.y += dt * 7;
-                if (st == 'fly' && o.o.position.z - P.z > -260) { o.o.position.x += (o.vx || 0) * dt; o.o.position.y += (o.vy || 0) * dt; o.o.position.z += (o.vz || 0) * dt }
-                if ((o.k == 'fire' || o.k == 'gold') && st == 'fly') { const z = o.o.position.z, d = P.z - z; if (d > 60 && d < 320 && P.z > target) { const y = Math.max(8, P.y * (z - target) / (P.z - target)) + 2; o.o.position.y += (y - o.o.position.y) * Math.min(1, dt * 1.5) } }
+                if (o.drive && worldActive) o.o.position.z += o.drive * dt; if (o.seek && worldActive) { const gap = focus.z - o.o.position.z; if (gap >= 0 && gap < 280) { const close = 1 - gap / 280, lead = Math.min(1.5, gap / Math.max(20, focus.v || 32)), aimX = focus.x + (focus.vx || 0) * lead * .55, aimY = Math.max(4, focus.y - (focus.s || 5) * lead * .35), pull = (2 + Math.min(49, stageForFlight() - 1) / 49 * 6.5) * (o.seekStrength || 1) * (.25 + close * .75) * dt; o.o.position.x += Math.max(-pull, Math.min(pull, aimX - o.o.position.x)); o.o.position.y += Math.max(-pull * .7, Math.min(pull * .7, aimY - o.o.position.y)); o.o.position.z += (1.5 + close * (1 + Math.min(49, save.stage - 1) / 49 * 5)) * dt } } if (!o.done) o.o.visible = o.o.position.z - focus.z > -320; if (o.k == 'meteor') { const pulse = .9 + Math.sin(t * 13 + o.o.position.z) * .1; if (o.o.userData.meteorHot) o.o.userData.meteorHot.scale.y = .68 * pulse; if (o.o.userData.meteorTrail) o.o.userData.meteorTrail.children.forEach(part => { part.material.opacity = .7 + pulse * .18 }) } if (o.o.rotor) o.o.rotor.rotation.y += dt * 30; if (o.o.userData.pickup) { o.o.rotation.y += dt * 2; o.o.position.y += Math.sin(t * 3 + o.o.position.z) * dt * .7 } if (o.k == 'cyclone') o.o.rotation.y += dt * 7;
+                if (worldActive && o.o.position.z - focus.z > -260) { o.o.position.x += (o.vx || 0) * dt; o.o.position.y += (o.vy || 0) * dt; o.o.position.z += (o.vz || 0) * dt }
+                if ((o.k == 'fire' || o.k == 'gold') && worldActive) { const z = o.o.position.z, d = focus.z - z; if (d > 60 && d < 320 && focus.z > target) { const y = Math.max(8, focus.y * (z - target) / (focus.z - target)) + 2; o.o.position.y += (y - o.o.position.y) * Math.min(1, dt * 1.5) } }
                 if (st == 'fly' && !o.passed && !o.drive && !['cloud', 'cyclone', 'fire', 'gold', 'coin'].includes(o.k) && !o.k.endsWith('-pickup') && o.o.position.z > P.z + 2) { o.passed = 1; if (Math.abs(o.o.position.x - P.x) < 18 && Math.abs(o.o.position.y - P.y - 2) < 16) { P.score += 50; P.nears++; prog('near', 1); toast('Close call +50'); if (save.daily.date === dayKey() && !save.daily.done) { save.daily.near++; if (save.daily.near >= 3) { save.daily.done = true; save.coins += 100; keep(); toast('Daily challenge complete! +100 coins') } else keep(); hud() } } }
                 if (o.o.wings) o.o.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * Math.sin(t * 11) * .6)
             }
@@ -428,21 +431,25 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
             }
             bots.forEach((b, i) => { const f = Math.min(1, P.t / b.T); b.g.position.set(b.x * (1 - f * .8) + Math.sin(t + i) * 3, P.h * (1 - f) + 2, -D * f) });
             const networkNow = Date.now();
-            if (multiplayer?.isConnected() && groupIsActive && groupFlightId && st == 'fly' && networkNow - lastNetworkSend > 100) { lastNetworkSend = networkNow; multiplayer.send('player-state', { id: roomProfile.id, name: roomProfile.name, flightId: groupFlightId, stage: stageForFlight(), x: P.x, y: P.y, z: P.z, rx: me.g.rotation.x, rz: me.g.rotation.z, wing: !!P.wing, c1: save.c1, c2: save.c2, suit: save.suit, status: st, sentAt: networkNow }).catch(() => {}) }
-            for (const peer of peerActors.values()) { const state = peer.state, actor = peer.actor.g; if (!state || state.flightId != groupFlightId || networkNow - state.sentAt > 2600) { actor.visible = false; continue } actor.visible = true; if (peer.wing != !!state.wing) { dress(peer.actor, !!state.wing); peer.wing = !!state.wing } actor.position.lerp(new T.Vector3(state.x, state.y + 2, state.z), 1 - Math.exp(-dt * 14)); actor.rotation.x += (state.rx - actor.rotation.x) * Math.min(1, dt * 14); actor.rotation.z += (state.rz - actor.rotation.z) * Math.min(1, dt * 14) }
-            if (st == 'fly' && !groupIsActive && (P.wt -= dt) < 0) { P.wt = 999; weather() } sky2(dt); torch.position.set(P.x, P.y + 4, P.z); torch.target.position.set(P.x, 0, P.z - 70); blob.position.set(P.x, .6, P.z); dome.position.copy(cam.position); sun.position.set(P.x + 40, P.y + 90, P.z + 30); sun.target.position.set(P.x, P.y, P.z);
+            if (multiplayer?.isConnected() && groupIsActive && groupFlightId && st == 'fly' && networkNow - lastNetworkSend > 100) { lastNetworkSend = networkNow; multiplayer.send('player-state', { id: roomProfile.id, name: roomProfile.name, flightId: groupFlightId, stage: stageForFlight(), x: P.x, y: P.y, z: P.z, vx: P.vx, v: P.v, s: P.s, rx: me.g.rotation.x, rz: me.g.rotation.z, wing: !!P.wing, c1: save.c1, c2: save.c2, suit: save.suit, status: st, sentAt: networkNow }).catch(() => {}) }
+            for (const peer of peerActors.values()) { const state = peer.state, actor = peer.actor.g; if (!state || state.flightId != groupFlightId || state.status != 'fly' || networkNow - state.sentAt > 2600) { actor.visible = false; continue } actor.visible = true; if (peer.wing != !!state.wing) { dress(peer.actor, !!state.wing); peer.wing = !!state.wing } actor.position.lerp(new T.Vector3(state.x, state.y + 2, state.z), 1 - Math.exp(-dt * 14)); actor.rotation.x += (state.rx - actor.rotation.x) * Math.min(1, dt * 14); actor.rotation.z += (state.rz - actor.rotation.z) * Math.min(1, dt * 14) }
+            if (st == 'fly' && !groupIsActive && (P.wt -= dt) < 0) { P.wt = 999; weather() } sky2(dt); torch.position.set(focus.x, focus.y + 4, focus.z); torch.target.position.set(focus.x, 0, focus.z - 70); blob.position.set(focus.x, .6, focus.z); dome.position.copy(cam.position); sun.position.set(focus.x + 40, focus.y + 90, focus.z + 30); sun.target.position.set(focus.x, focus.y, focus.z);
             me.toggles.forEach((l, i) => { const k = i ? 1 : -1, r = me.arms[i].rotation.z, a = l.geometry.attributes.position; a.setXYZ(1, k * .52 - Math.sin(r) * 1.28, 2.6 - 2 + Math.cos(r) * 1.28, 0); a.needsUpdate = true });
-            rain.position.set(P.x, P.y, P.z); if (rain.visible) { const a = rain.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (wet ? 60 : 8); a.setY(i, y < -30 ? 60 : y) } a.needsUpdate = true }
+            rain.position.set(focus.x, focus.y, focus.z); if (rain.visible) { const a = rain.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (wet ? 60 : 8); a.setY(i, y < -30 ? 60 : y) } a.needsUpdate = true }
             const fx = $('fx'); fx.style.opacity = Math.max(0, fx.style.opacity - dt * .8); if (wet && Math.random() < dt * .12) { fx.style.opacity = .9; noise(1.5, .7, 200) }
             if (windG) windG.gain.value = st == 'end' ? 0 : .04 + Math.abs(wind) * .2 + (wet ? .12 : 0);
             const sh = P.spin ? Math.sin(t * 37) * 1.2 : 0; if (st == 'replay') { } else if (pov == 2 && st == 'fly') { cam.position.set(P.x + 34, P.y + 8, P.z + 6); cam.lookAt(P.x, P.y + 2, P.z - 6) } else if (pov == 1 && st == 'fly') { cam.position.set(P.x, P.y + 3.4, P.z - .8); cam.lookAt(P.x, P.y - 4, P.z - 35) } else { P.camx = (P.camx ?? P.x) + (P.x - (P.camx ?? P.x)) * (1 - Math.exp(-dt * 6)); cam.position.set(P.camx, P.y + 15, P.z + 19); cam.lookAt(P.camx + sh, P.y - 3 - 15 * Math.min(1, P.y / P.h), P.z - 24) }
             if (spectatingId) {
                 const peer = peerActors.get(spectatingId), state = peer?.state;
-                if (!peer || !state || state.status != 'fly' || Date.now() - state.sentAt > 2600) { spectatingId = null; toast('Spectator target finished') }
+                if (!peer || !state || state.status != 'fly' || Date.now() - state.sentAt > 2600) { exitSpectator(); toast('Spectator target finished') }
                 else { const g = peer.actor.g; cam.position.set(g.position.x + 13, g.position.y + 9, g.position.z + 21); cam.lookAt(g.position.x, g.position.y, g.position.z - 28) }
             }
             const left = Math.max(0, P.z - target); $('m').textContent = (left | 0) + 'm'; $('info').textContent = '🚩' + save.stage + '/50'; const lv = $('live'); if (lv) lv.innerHTML = `📏 ${P.y | 0} m<br>💨 ${P.dr < -1 ? '⬅️' : P.dr > 1 ? '➡️' : ''} ${Math.abs(P.dr) | 0} m/s<br>⚡ ${(P.v * 3.6) | 0} km/h<br>👁️ ${['Back', 'First person', 'Side'][+pov]}${M ? '<br>📋 ' + M.t + ' ' + (M.done ? '✅' : Math.floor(M.n) + '/' + M.goal) : ''}`;
-            const done = Math.max(0, Math.min(100, 100 - left / D * 100)); $('fill').style.height = done + '%'; $('you').style.bottom = done + '%'; $('riv').innerHTML = bots.map((b, n) => `<i style="bottom:${Math.min(100, P.t / b.T * 100)}%;background:${['#9b4dff', '#00c48c', '#ff3f8e'][n]}"></i>`).join('')
+            const done = Math.max(0, Math.min(100, 100 - left / D * 100)); $('fill').style.height = done + '%'; $('you').style.bottom = done + '%';
+            if (groupIsActive) {
+                const riders = [{ id: roomProfile?.id, name: roomProfile?.name || 'You', z: P.z, color: save.c1, self: true }, ...onlineRoster.filter(player => player.id != roomProfile?.id).map(player => ({ id: player.id, name: player.name || 'Sky flyer', z: peerStates.get(player.id)?.z, color: player.c1 || '#4cc9f0' })).filter(player => Number.isFinite(player.z) && peerStates.get(player.id)?.flightId == groupFlightId)];
+                $('riv').replaceChildren(...riders.map((player, index) => { const marker = document.createElement('i'); marker.className = 'group-marker'; marker.style.bottom = Math.max(0, Math.min(100, -player.z / D * 100)) + '%'; marker.style.background = player.color; marker.style.setProperty('--rider-index', String(index)); marker.title = player.name; const label = document.createElement('b'); label.textContent = player.name; marker.append(label); return marker }));
+            } else $('riv').innerHTML = bots.map((b, n) => `<i style="bottom:${Math.min(100, P.t / b.T * 100)}%;background:${['#9b4dff', '#00c48c', '#ff3f8e'][n]}"></i>`).join('')
         }
         const TOUR = [
             ['#left', 'Steer left', 'Hold this button to move the skydiver left.'],
@@ -484,7 +491,12 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
         multiplayer = createMultiplayer({ onStatus: networkStatus, onRoster: refreshNetworkRoster, onPacket: networkPacket });
         const networkModal = $('networkModal');
         const accountStatus = $('accountStatus');
-        function socialMessage(message) { accountStatus.textContent = message }
+        function socialMessage(message) {
+            const text = String(message || '');
+            accountStatus.textContent = /permission denied|relation .* does not exist|schema cache/i.test(text)
+                ? 'Supabase social tables need setup. Re-run the project SQL migration in Supabase SQL Editor, then reload.'
+                : text;
+        }
         function socialRow(name, detail, action, disabled = false) {
             const row = document.createElement('div'); row.className = 'social-row';
             const label = document.createElement('span'); label.textContent = name;
@@ -499,7 +511,7 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
                 const rows = await social.leaderboard();
                 if (!rows.length) { list.textContent = 'No online scores yet.'; return }
                 rows.forEach((row, i) => { const item = document.createElement('div'); item.className = 'leaderboard-row'; const rank = document.createElement('strong'); rank.textContent = '#' + (i + 1); const player = document.createElement('span'); player.textContent = row.player + ' · Stage ' + row.stage; const score = document.createElement('b'); score.textContent = row.score.toLocaleString(); item.append(rank, player, score); list.append(item) });
-            } catch (error) { list.textContent = error.message || 'Leaderboard is unavailable.' }
+            } catch (error) { list.textContent = /permission denied|relation .* does not exist|schema cache/i.test(error.message || '') ? 'Run the Supabase social migration to enable the leaderboard.' : error.message || 'Leaderboard is unavailable.' }
         }
         function renderSocial(state) {
             socialUser = state.user;
@@ -604,7 +616,7 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
         $('intro').onclick = () => showTour(0);
         ['S', 'M'].forEach(k => $(k).onclick = () => { if (groupIsActive) { $('networkModal').hidden = false; toast('Leave the group to change flight mode'); return } mode = k; $('S').className = k == 'S' ? 'on' : ''; $('M').className = k == 'M' ? 'on' : ''; build() });
         [['#ff5a36', '#ffd23f'], ['#00c2ff', '#7b2ff7'], ['#21d07a', '#f8ff6b'], ['#ff2e93', '#ffffff']].forEach(c => { const b = document.createElement('button'); b.style.background = `linear-gradient(135deg,${c})`; b.onclick = () => { [save.c1, save.c2] = c; skin() }; $('skins').append(b, ' ') });
-        function skin() { keep(); const old = me, d = diver(save.c1, save.c2, save.suit); dress(d, P.wing); d.chute.visible = old.chute.visible; scene.remove(old.g); me = d; scene.add(d.g) }
+        function skin() { keep(); const old = me, d = diver(save.c1, save.c2, save.suit, groupIsActive ? roomProfile?.name || '' : ''); dress(d, P.wing); d.chute.visible = old.chute.visible; scene.remove(old.g); me = d; scene.add(d.g) }
         const ITEMS = { turn: ['Turn', 5, n => 50 * (n + 1)], up: ['Up-lift', 5, n => 50 * (n + 1)], spd: ['Speed', 5, n => 60 * (n + 1)], chute: ['Better chute', 2, n => 300 * (n + 1)], shield: ['Crash shield', 3, () => 120], pet: ['Sky buddy', 1, () => 250] };
         function shop() {
             const btn = (k, c, off) => `<button data-u="${k}" ${off || save.coins < c ? 'disabled style="opacity:.4"' : ''}>🪙${c}</button>`;
@@ -619,6 +631,7 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
         (function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, ((now || last) - last) / 1000); last = now || last; if (!paused) update(dt); ren.render(scene, cam) })();
 
         // buttons created with innerHTML call these from the global scope
-        Object.assign(window, { build, choose, save, keep, playReplay, spectateNext, openGroupLobby });
+        $('spectateNext').onclick = spectateNext; $('spectateExit').onclick = exitSpectator;
+        Object.assign(window, { build, choose, save, keep, playReplay, spectateNext, exitSpectator, openGroupLobby });
         syncPetToggle();
     }
