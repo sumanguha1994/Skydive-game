@@ -263,7 +263,7 @@ col=mix(col,k,clamp(foam,0.,1.));col=mix(col,fogC,smoothstep(400.,950.,distance(
     const buddyKinds = ['bird', 'drone', 'heli', 'plane', 'jet', 'rocket', 'missile', 'sat', 'station', 'starlink'];
     const buddyNames = { bird: 'Bird', drone: 'Drone', heli: 'Helicopter', plane: 'Prop plane', jet: 'Jet', rocket: 'Rocket', missile: 'Missile', sat: 'Satellite', station: 'Space station', starlink: 'Starlink' };
     const buddyMaxHits = () => Math.min(3, 1 + Math.floor(Math.max(1, save.petLv || 1) / 5));
-    function makeBuddy(kind = save.petBuddy) { const type = buddyKinds.includes(kind) ? kind : 'bird', buddy = critter(type); if (!buddy?.isObject3D) throw new Error('Buddy model did not return a Three.js object: ' + type); buddy.scale.setScalar(type == 'station' ? .35 : type == 'sat' || type == 'starlink' ? .52 : .68); return buddy }
+    function makeBuddy(kind = save.petBuddy) { const type = buddyKinds.includes(kind) ? kind : 'bird', buddy = critter(type); if (!buddy?.isObject3D) throw new Error('Buddy model did not return a Three.js object: ' + type); const size = type == 'station' ? .23 : type == 'sat' || type == 'starlink' ? .36 : type == 'plane' || type == 'jet' ? .42 : type == 'heli' || type == 'rocket' || type == 'missile' ? .45 : .5; buddy.scale.setScalar(size); return buddy }
     function replaceBuddy(kind = save.petBuddy) {
         if (!scene) return true;
         let next;
